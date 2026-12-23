@@ -1,7 +1,16 @@
 # 📦 MillsOps: the Supply Chain Game
 
-**Could your team run a supply chain without losing money?** MillsOps is a live,
-team-based game played in the browser. No sign-up, no install.
+**Could your team run a supply chain without losing money?**
+
+MillsOps is a live, team-based supply chain game that you play in the browser.
+Teams run rival companies for a season. Each month they decide how much to
+make, how to ship it and what to charge, and then find out what those decisions
+cost. Nobody needs an account, and there is nothing to install. Players join
+with a six-character game code.
+
+It is built for people who work in planning, operations, logistics or
+procurement, for classrooms, and for any team that wants to see why supply chain
+decisions are hard. You don't need supply chain experience to play.
 
 | I want to… | Go here |
 |---|---|
@@ -14,24 +23,52 @@ team-based game played in the browser. No sign-up, no install.
 
 [![Watch the MillsOps teaser](docs/images/teaser.jpg)](https://millsops.netlify.app/teaser.mp4)
 
-## About
+## About the game
 
-Teams of up to five run rival companies for a season. They forecast demand, plan
-production on limited lines, choose transport, set prices, and trade stock with
-rival teams. The host plays the customers. After the last month, the most
-profitable team wins.
+### Why it exists
 
-- **Every role matters.** Each person owns one part of the plan, and one team
-  shares one profit figure.
-- **Demand keeps moving.** High months sell teams out, normal months are close to
-  balanced, and low months leave stock unsold. The host can shuffle the order or
-  run High → Normal → Low.
-- **Teams can trade.** CEOs strike make-or-buy deals with rivals while the game
-  is running.
-- **The host sees what to buy.** Each product shows how much the market needs,
-  and a bar turns red when an order is more than a team has in stock.
+Supply chain trade-offs are easy to explain on a slide and much harder to manage
+in practice. A forecast can be sensible and still be wrong. A full factory looks
+efficient until demand drops. The cheapest route can deliver stock a month too
+late. MillsOps lets people make those decisions together, see the result in
+profit and loss, and talk about what they would do differently.
+
+### How it works
+
+Each team has up to five people and runs one company, with a starting budget of
+$100,000 by default. Every month, the team works through the same steps:
+
+1. **Forecast** how much customers will want of each product.
+2. **Plan production** on factory lines with limited capacity.
+3. **Choose transport.** Truckload costs more, but the stock can be sold this
+   month. Interplant is cheaper, but the stock arrives next month.
+4. **Set prices** for each product.
+5. **Trade with rival teams** to cover a shortage or sell spare stock.
+
+The host then plays the customers and decides how much to buy from each team.
+Finally, everyone sees what they sold, what they missed and what it cost. After
+the last month, the most profitable team wins.
+
+### What makes it interesting
+
+- **Every role matters.** Each person owns one part of the plan, but the whole
+  team shares one profit figure. A good forecast is wasted if production,
+  transport or pricing doesn't follow it.
+- **Demand keeps moving.** In high months, teams sell out and lose sales. In low
+  months, they pay to store stock that nobody bought. The host can shuffle the
+  order or run High → Normal → Low.
+- **Rivals can also be suppliers.** CEOs negotiate make-or-buy deals with other
+  teams while the game is running.
+- **The host can see the whole market.** Each product shows how much the market
+  needs, and a bar turns red when an order is larger than a team's stock.
 
 ![The host's order screen, with red bars where orders are more than a team has](docs/images/host-orders-over.png)
+
+### What you need to run it
+
+You need a host, at least two teams, and about an hour for a three-month game.
+Laptops work best. If you'd like to try it alone first, solo practice mode lets
+you play against automated rival teams.
 
 ## The five roles
 
