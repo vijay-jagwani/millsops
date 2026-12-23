@@ -526,3 +526,14 @@ details.market summary .sub { margin: 0; font-weight: 400; }
   .market-arrow { transform: rotate(90deg); }
 }
 .orders-desk tfoot th, .orders-desk tfoot td { border-top: 2px solid var(--grid); padding-top: 8px; }
+
+/* order desk: order vs the stock each team can deliver */
+.stockbar { width: 120px; margin: 6px 0 0 auto; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.stockbar-track { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--grid); margin-bottom: 4px; }
+.stockbar-track i { display: block; height: 100%; transition: width 0.15s ease; }
+.stockbar .ok, .stock-key.ok { background: var(--status-good); }
+.stockbar .excess, .stock-key.excess { background: var(--status-critical); }
+.stockbar.over span { color: var(--delta-bad); font-weight: 600; }
+.orders-desk td.overordered input.num { color: var(--delta-bad); border-color: var(--delta-bad); font-weight: 600; }
+.stock-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 4px 0 0; }
+.stock-key.excess { margin-left: 12px; }

@@ -605,6 +605,18 @@ describe('market cycle', () => {
     expect(orders.size).toBe(6);
   });
 
+  it('the host can fix the order to high, then normal, then low', () => {
+    const order = (months: number) => marketConditions(buildDefaultConfig({
+      seed: 'any', months, numSkus: 3, difficulty: 'medium', numCustomers: 3, marketOrder: 'high-to-low',
+    }))!.map((c) => c[0]).join('');
+    expect(order(3)).toBe('hnl');
+    expect(order(6)).toBe('hhnnll');
+    expect(order(8)).toBe('hhhnnnll');
+    expect(order(10)).toBe('hhhhnnnlll');
+    for (let m = 3; m <= 24; m++) expect(order(m)).toHaveLength(m);
+    expect(cycleConfig('x', 6).marketOrder).toBe('shuffled');
+  });
+
   it('high months outrun capacity and low months fall short of it, whatever happened before', () => {
     for (let i = 0; i < 20; i++) {
       const cfg = cycleConfig(`cap${i}`, 6);

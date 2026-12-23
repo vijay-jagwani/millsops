@@ -1,4 +1,4 @@
-import type { Difficulty, GameConfig, LineConfig, SkuConfig } from './types.ts';
+import type { Difficulty, GameConfig, LineConfig, MarketOrder, SkuConfig } from './types.ts';
 
 export interface SetupOptions {
   seed: string;
@@ -7,6 +7,7 @@ export interface SetupOptions {
   difficulty: Difficulty;
   numCustomers: number;
   startingBudget?: number;
+  marketOrder?: MarketOrder;
 }
 
 const DIFFICULTY_PRESETS: Record<
@@ -92,5 +93,6 @@ export function buildDefaultConfig(opts: SetupOptions): GameConfig {
     numCustomers: opts.numCustomers,
     maxTradePriceMultiplier: 3,
     marketCycle: true,
+    marketOrder: opts.marketOrder === 'high-to-low' ? 'high-to-low' : 'shuffled',
   };
 }

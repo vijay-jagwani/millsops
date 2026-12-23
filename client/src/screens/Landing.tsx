@@ -12,6 +12,7 @@ export function Landing() {
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [numCustomers, setNumCustomers] = useState(3);
   const [budget, setBudget] = useState(100000);
+  const [marketOrder, setMarketOrder] = useState<'shuffled' | 'high-to-low'>('shuffled');
   const [solo, setSolo] = useState(false);
   const [teamName, setTeamName] = useState('');
   const [roles, setRoles] = useState<Role[]>([...ROLES]);
@@ -133,13 +134,22 @@ export function Landing() {
                   onChange={(e) => setBudget(Number(e.target.value))} />
               </label>
             </div>
+            {!solo && (
+              <label className="field">
+                Demand order (players don't see this)
+                <select value={marketOrder} onChange={(e) => setMarketOrder(e.target.value as any)}>
+                  <option value="shuffled">Shuffled — a surprise order every game</option>
+                  <option value="high-to-low">High → Normal → Low — sell-outs first, unsold stock last</option>
+                </select>
+              </label>
+            )}
             <button
               className="primary"
               disabled={busy || !name.trim() || (solo && roles.length === 0)}
               onClick={() =>
                 create(
                   name,
-                  { months, numSkus, difficulty, numCustomers, startingBudget: budget },
+                  { months, numSkus, difficulty, numCustomers, startingBudget: budget, marketOrder: solo ? 'shuffled' : marketOrder },
                   solo ? { teamName, roles, rivals } : undefined,
                 )
               }

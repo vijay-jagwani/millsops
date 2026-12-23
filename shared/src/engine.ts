@@ -252,11 +252,16 @@ const CYCLE_CARRY = 0.15;
 
 /**
  * Seeded market condition for every month (index 0 = month 1), or null when the
- * game has no cycle. Conditions come in a shuffled order, each lasting one or
+ * game has no cycle. Unless the host picked a fixed order, conditions are shuffled, each lasting one or
  * more months; any game of 3+ months sees all three.
  */
 export function marketConditions(config: GameConfig): MarketCondition[] | null {
   if (!config.marketCycle) return null;
+  if (config.marketOrder === 'high-to-low') {
+    // spare months go to the earlier stretches: 10 months = 4 high, 3 normal, 3 low
+    return CONDITIONS.flatMap((c, i) =>
+      Array<MarketCondition>(Math.floor((config.months + 2 - i) / 3)).fill(c));
+  }
   const maxRun = Math.max(1, Math.min(3, Math.floor(config.months / 3)));
   const out: MarketCondition[] = [];
   for (let block = 0; out.length < config.months; block++) {

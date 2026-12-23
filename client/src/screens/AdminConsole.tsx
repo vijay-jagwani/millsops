@@ -88,6 +88,26 @@ export function PhaseControl() {
   );
 }
 
+/** How an order compares with the stock a team can deliver this month. */
+function StockBar({ ordered, available }: { ordered: number; available: number }) {
+  const over = Math.max(0, ordered - available);
+  // Within stock, the track is the team's stock. Beyond it, the track is the
+  // order, so the red part is the share the team can't deliver.
+  const track = Math.max(ordered, available, 1);
+  const text = over > 0
+    ? available > 0 ? `${fmtNum(over)} over · has ${fmtNum(available)}` : `${fmtNum(over)} over · no stock`
+    : available > 0 ? `${Math.round((ordered / available) * 100)}% of ${fmtNum(available)}` : 'no stock';
+  return (
+    <div className={`stockbar${over > 0 ? ' over' : ''}`}>
+      <div className="stockbar-track" aria-hidden="true">
+        <i className="ok" style={{ width: `${(Math.min(ordered, available) / track) * 100}%` }} />
+        <i className="excess" style={{ width: `${(over / track) * 100}%` }} />
+      </div>
+      <span>{text}</span>
+    </div>
+  );
+}
+
 function OrdersDesk() {
   const { view, act, busy } = useGame();
   const teams = view!.teamsProgress;
@@ -168,6 +188,10 @@ function OrdersDesk() {
         <button className="small" disabled={busy} onClick={() => setAlloc(suggested())}>Use suggested split</button>
         <button className="small" disabled={busy} onClick={() => setAlloc(equalSplit())}>Split equally</button>
       </div>
+      <p className="sub">
+        <span className="stock-key ok" /> Team has the stock{' '}
+        <span className="stock-key excess" /> More than the team has: the extra becomes lost sales
+      </p>
       <div className="table-scroll">
         <table className="data orders-desk">
           <thead>
@@ -192,14 +216,14 @@ function OrdersDesk() {
                 {skus.map((s) => {
                   const p = priceOf(t.id, s.id);
                   return (
-                    <td key={s.id} className="num">
+                    <td key={s.id} className={`num${(alloc[t.id]?.[s.id] ?? 0) > availableUnits(t.id, s.id) ? ' overordered' : ''}`}>
                       <NumInput value={alloc[t.id]?.[s.id] ?? 0}
                         softCap={Math.max(s.historicalMonthlyDemand * 3, proposed[s.id] ?? 0)} width={76}
                         onChange={(v) => setCell(t.id, s.id, v)} />
                       <div className="price-sub">
                         {p != null ? `@ ${fmtMoney(p)}` : 'no price'}
-                        {' · '}{fmtNum(availableUnits(t.id, s.id))} avail
                       </div>
+                      <StockBar ordered={alloc[t.id]?.[s.id] ?? 0} available={availableUnits(t.id, s.id)} />
                     </td>
                   );
                 })}

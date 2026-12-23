@@ -107,7 +107,12 @@ export interface GameConfig {
   // can buy no more than the market needs. Optional: games saved before it
   // existed keep their old rules.
   marketCycle?: boolean;
+  // Order of those months: shuffled per game (the default), or high demand first,
+  // then normal, then low, in three equal stretches.
+  marketOrder?: MarketOrder;
 }
+
+export type MarketOrder = 'shuffled' | 'high-to-low';
 
 /** The market's mood for a month: more, about the same, or less than usual. */
 export type MarketCondition = 'high' | 'normal' | 'low';

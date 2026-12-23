@@ -10,6 +10,7 @@ export interface CreateSetup {
   difficulty?: 'easy' | 'medium' | 'hard';
   numCustomers?: number;
   startingBudget?: number;
+  marketOrder?: 'shuffled' | 'high-to-low';
 }
 
 /** Solo games: the host plays these roles; the rest are automated. */
