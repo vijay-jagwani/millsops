@@ -44,12 +44,21 @@ const playerRowsFor = (gameId: string, state: GameState) =>
     audience: audienceFor(state, p.id),
   }));
 
-/** Player rows decide which screen a player may read, so never lose a write quietly. */
-async function savePlayers(what: string, write: () => PromiseLike<{ error: { message: string } | null }>) {
+const viewRowsFor = (gameId: string, state: GameState) =>
+  allAudiences(state).map((aud) => ({
+    game_id: gameId,
+    audience: aud,
+    view: viewFor(state, aud),
+    rev: state.rev,
+    updated_at: new Date().toISOString(),
+  }));
+
+/** Player and view rows decide what everyone sees, so never lose a write quietly. */
+async function saveRows(what: string, write: () => PromiseLike<{ error: { message: string } | null }>) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     const { error } = await write();
     if (!error) return;
-    console.error(`players ${what} failed (attempt ${attempt})`, error.message);
+    console.error(`${what} failed (attempt ${attempt})`, error.message);
     await new Promise((r) => setTimeout(r, 100 * attempt));
   }
 }
@@ -69,22 +78,25 @@ async function syncDerived(
     const b = before.get(r.id);
     return resyncPlayers || !b || b.name !== r.name || b.audience !== r.audience;
   });
-  if (toWrite.length) await savePlayers('upsert', () => admin.from('players').upsert(toWrite));
+  if (toWrite.length) await saveRows('players upsert', () => admin.from('players').upsert(toWrite));
   // drop rows for kicked players so they lose read access to team views
   const current = new Set(rows.map((r) => r.id));
   const removed = [...before.keys()].filter((id) => !current.has(id));
   if (removed.length) {
-    await savePlayers('delete', () =>
+    await saveRows('players delete', () =>
       admin.from('players').delete().eq('game_id', gameId).in('id', removed));
   }
-  const viewRows = allAudiences(state).map((aud) => ({
-    game_id: gameId,
-    audience: aud,
-    view: viewFor(state, aud),
-    rev: state.rev,
-    updated_at: new Date().toISOString(),
-  }));
-  await admin.from('game_views').upsert(viewRows);
+  // Overlapping requests can finish out of order, and a slower, older one would
+  // leave every screen a step behind the saved game. So after writing, check for
+  // a newer saved state and write that too: whoever writes last leaves the latest.
+  let latest = state;
+  for (let pass = 0; pass < 10; pass++) {
+    await saveRows('views upsert', () => admin.from('game_views').upsert(viewRowsFor(gameId, latest)));
+    const { data: saved } = await admin
+      .from('games').select('state, rev').eq('id', gameId).maybeSingle();
+    if (!saved || saved.rev <= latest.rev) return;
+    latest = saved.state as GameState;
+  }
 }
 
 Deno.serve(async (req) => {
