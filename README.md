@@ -1,14 +1,37 @@
-# 📦 Supply Chain Game
+# 📦 MillsOps: the Supply Chain Game
 
-A team-based, multiplayer supply chain simulation for workshops and
-classrooms. Teams of five run a finished-goods business for a season —
-forecasting demand, planning production on scarce lines, choosing transport
-modes, pricing against a shared market, and trading stock with rival teams —
-while facilitators play the customers.
+**Could your team run a supply chain without losing money?** MillsOps is a live,
+team-based game played in the browser. No sign-up, no install.
 
-Think *Fresh Connection*-style role play, self-hosted and free, with one
-twist no commercial game has: a **live make-vs-buy market between teams**,
-run by each team's CEO.
+| I want to… | Go here |
+|---|---|
+| ▶️ **Play or host a game** | **[millsops.netlify.app](https://millsops.netlify.app)** |
+| 🎬 **Watch the teaser** (71 seconds) | [Teaser video](https://millsops.netlify.app/teaser.mp4) |
+| 📘 **Host a session** | [Playbook](docs/PLAYBOOK.md), with a 60-minute plan |
+| 🖨 **Print the host reference** | [Facilitator guide](https://millsops.netlify.app/facilitator-guide.html) |
+| 💡 **See what it teaches** | [Learnings](docs/LEARNINGS.md) |
+| 🛠 **Run or change the code** | [Run it](#run-it) · [Setup](SETUP.md) · [Architecture](ARCHITECTURE.md) |
+
+[![Watch the MillsOps teaser](docs/images/teaser.jpg)](https://millsops.netlify.app/teaser.mp4)
+
+## About
+
+Teams of up to five run rival companies for a season. They forecast demand, plan
+production on limited lines, choose transport, set prices, and trade stock with
+rival teams. The host plays the customers. After the last month, the most
+profitable team wins.
+
+- **Every role matters.** Each person owns one part of the plan, and one team
+  shares one profit figure.
+- **Demand keeps moving.** High months sell teams out, normal months are close to
+  balanced, and low months leave stock unsold. The host can shuffle the order or
+  run High → Normal → Low.
+- **Teams can trade.** CEOs strike make-or-buy deals with rivals while the game
+  is running.
+- **The host sees what to buy.** Each product shows how much the market needs,
+  and a bar turns red when an order is more than a team has in stock.
+
+![The host's order screen, with red bars where orders are more than a team has](docs/images/host-orders-over.png)
 
 ## The five roles
 
@@ -103,6 +126,8 @@ works and why Supabase + Netlify, in plain English — good to share with
 non-developers and technical reviewers alike.
 
 ## Facilitator quick guide
+
+The full version, with timings and a debrief, is in the [playbook](docs/PLAYBOOK.md).
 
 1. Host a game, share the 6-character code; promote co-facilitators (admins
    can't be on teams).
