@@ -3,7 +3,7 @@
 What the game teaches, how to run it well, and what building it taught us.
 The numbers come from test games and simulations, not from real sessions.
 
-[Play](https://millsops.netlify.app) · [Teaser](https://millsops.netlify.app/teaser.mp4) · [Playbook](PLAYBOOK.md) · [Back to overview](../README.md)
+[Play](https://millsops.netlify.app) · [Teaser 2](https://millsops.netlify.app/teaser-2.mp4) · [Playbook](PLAYBOOK.md) · [Back to overview](../README.md)
 
 ## What the game teaches about supply chains
 

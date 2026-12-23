@@ -15,12 +15,12 @@ decisions are hard. You don't need supply chain experience to play.
 | I want to… | Go here |
 |---|---|
 | ▶️ **Play or host a game** | **[millsops.netlify.app](https://millsops.netlify.app)** |
-| 🎬 **Watch the teaser** (71 seconds) | [Teaser video](https://millsops.netlify.app/teaser.mp4) |
+| 🎬 **Watch the video** | [Teaser 2](https://millsops.netlify.app/teaser-2.mp4), an animated story (1 min 46 s) · [Teaser 1](https://millsops.netlify.app/teaser.mp4), the game screens (71 s) |
 | 📘 **Host a session** | [Playbook](docs/PLAYBOOK.md), with a 60-minute plan |
 | 🖨 **Print the host reference** | [Facilitator guide](https://millsops.netlify.app/facilitator-guide.html) |
 | 💡 **See what it teaches** | [Learnings](docs/LEARNINGS.md) |
 
-[![Watch the MillsOps teaser](docs/images/teaser.jpg)](https://millsops.netlify.app/teaser.mp4)
+[![Watch MillsOps Teaser 2](docs/images/teaser-2.jpg)](https://millsops.netlify.app/teaser-2.mp4)
 
 ## About the game
 

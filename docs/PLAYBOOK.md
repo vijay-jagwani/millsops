@@ -3,7 +3,7 @@
 How to host a session, start to finish. For a printable reference, use the
 [facilitator guide](https://millsops.netlify.app/facilitator-guide.html).
 
-[Play](https://millsops.netlify.app) · [Teaser](https://millsops.netlify.app/teaser.mp4) · [Learnings](LEARNINGS.md) · [Back to overview](../README.md)
+[Play](https://millsops.netlify.app) · [Teaser 2](https://millsops.netlify.app/teaser-2.mp4) · [Learnings](LEARNINGS.md) · [Back to overview](../README.md)
 
 ## Pick your format
 
@@ -24,7 +24,7 @@ one you picked.
 
 ## Before the session
 
-- [ ] Send everyone the [teaser](https://millsops.netlify.app/teaser.mp4) and the [game link](https://millsops.netlify.app).
+- [ ] Send everyone the [Teaser 2 video](https://millsops.netlify.app/teaser-2.mp4) and the [game link](https://millsops.netlify.app).
 - [ ] Decide the teams and roles in advance.
 - [ ] Ask people to join on a laptop. If someone must use a phone, have them try it first.
 - [ ] On a video call, set up one breakout room per team.
@@ -34,7 +34,7 @@ one you picked.
 
 | Minutes | What happens |
 |---|---|
-| 0–5 | Welcome, play the teaser, explain the goal: the most profit wins |
+| 0–5 | Welcome, play Teaser 2, explain the goal: the most profit wins |
 | 5–12 | Create the game and share the code. Everyone joins a team and claims a role |
 | 12–26 | Month 1. Go slowly and explain each phase |
 | 26–38 | Month 2 |
