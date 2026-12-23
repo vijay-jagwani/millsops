@@ -91,5 +91,6 @@ export function buildDefaultConfig(opts: SetupOptions): GameConfig {
     overdraftInterestRate: 0.02,
     numCustomers: opts.numCustomers,
     maxTradePriceMultiplier: 3,
+    marketCycle: true,
   };
 }

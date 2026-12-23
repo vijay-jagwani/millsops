@@ -1,9 +1,10 @@
-import { proposedAllocation, tradableUnits } from './engine.ts';
+import { marketCondition, proposedAllocation, tradableUnits } from './engine.ts';
 import type {
   GameConfig,
   GameMode,
   GameState,
   LogEntry,
+  MarketCondition,
   Phase,
   PlayerInfo,
   TeamState,
@@ -76,6 +77,9 @@ export interface GameView {
   orderHistory: Record<number, Record<string, number>>;
   /** Admin only: engine-proposed TOTAL market demand for this month. */
   proposedOrders: Record<string, number> | null;
+  /** This month's market condition: the facilitator always, everyone at results.
+   *  Null in games without a market cycle. */
+  market: MarketCondition | null;
   /** Admin only: the submitted per-team allocation (teamId -> sku -> qty). */
   submittedOrders: Record<string, Record<string, number>> | null;
   /** Admin only, during orders: the engine's price-weighted split (teamId -> sku -> qty),
@@ -159,6 +163,8 @@ export function viewFor(state: GameState, audience: Audience): GameView {
     profitBoard: isAdmin || gameOver ? profitBoard(state) : null,
     orderHistory: flattenOrderHistory(state, myTeamId),
     proposedOrders: isAdmin ? state.proposedOrders : null,
+    market: state.month >= 1 && (isAdmin || state.phase === 'RESULTS')
+      ? marketCondition(state.config, state.month) : null,
     submittedOrders: isAdmin ? state.submittedOrders : null,
     suggestedOrders: isAdmin && state.phase === 'ORDERS' ? proposedAllocation(state) : null,
     log: isAdmin ? state.log : null,

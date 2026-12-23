@@ -17,6 +17,12 @@ const ADVANCE_HINT: Record<string, string> = {
   RESULTS: 'Moves to the next month (or ends the game after the final month).',
 };
 
+const MARKET_TEXT = {
+  high: { label: 'High demand', hint: 'Customers want more than teams can usually make. Expect sell-outs.' },
+  normal: { label: 'Normal demand', hint: 'Customers want about what teams can make.' },
+  low: { label: 'Low demand', hint: 'Customers want less than usual. Some stock may go unsold.' },
+};
+
 export function AdminConsole() {
   const { view } = useGame();
   if (!view) return null;
@@ -54,6 +60,13 @@ export function PhaseControl() {
           ? 'Advancing locks your prices and opens trading with the rival teams.'
           : ADVANCE_HINT[phaseKey] ?? ''}
       </p>
+      {view.market && !solo && (
+        <p className="sub">
+          <span className="badge on">{MARKET_TEXT[view.market].label}</span>{' '}
+          {MARKET_TEXT[view.market].hint}
+          {view.phase !== 'RESULTS' && ' Only facilitators see this until results.'}
+        </p>
+      )}
       {submittedFlag && (
         <div className="row" style={{ marginBottom: 10 }}>
           {view.teamsProgress.map((t) => (
@@ -86,7 +99,11 @@ function OrdersDesk() {
     const out: Record<string, Record<string, number>> = {};
     for (const t of teams) {
       out[t.id] = {};
-      for (const s of skus) out[t.id][s.id] = Math.round((proposed[s.id] ?? s.historicalMonthlyDemand * n) / n);
+    }
+    // whole units that add up to exactly what the market needs
+    for (const s of skus) {
+      const need = proposed[s.id] ?? s.historicalMonthlyDemand * n;
+      teams.forEach((t, i) => { out[t.id][s.id] = Math.floor(need / n) + (i < need % n ? 1 : 0); });
     }
     return out;
   };
@@ -121,6 +138,9 @@ function OrdersDesk() {
     view!.priceBoard?.find((r) => r.teamId === teamId)?.prices[skuId];
   const rowTotal = (skuId: string) =>
     teams.reduce((sum, t) => sum + (alloc[t.id]?.[skuId] ?? 0), 0);
+  const needOf = (skuId: string) => proposed[skuId] ?? 0;
+  const cycle = view!.config.marketCycle === true;
+  const overbought = cycle && skus.some((s) => rowTotal(s.id) > needOf(s.id));
   const setCell = (teamId: string, skuId: string, v: number) =>
     setAlloc({ ...alloc, [teamId]: { ...alloc[teamId], [skuId]: v } });
 
@@ -128,9 +148,19 @@ function OrdersDesk() {
     <div className="card">
       <h2>Customer orders — you are the market</h2>
       <p className="sub">
-        The market wants <b>baseline × {n} team{n === 1 ? '' : 's'}</b> of each SKU, adjusted by
-        the shelf simulation (leftover stock lowers demand, missed deliveries raise it) and by
-        occasional slumps that rebound 2–3 months later. The table starts from the <b>suggested
+        {cycle ? (
+          <>
+            This is what customers need this month. Buy it from <b>any team you like</b>, but no more
+            than the market needs.{' '}
+          </>
+        ) : (
+          <>
+            The market wants <b>baseline × {n} team{n === 1 ? '' : 's'}</b> of each SKU, adjusted by
+            the shelf simulation (leftover stock lowers demand, missed deliveries raise it) and by
+            occasional slumps that rebound 2–3 months later.{' '}
+          </>
+        )}
+        The table starts from the <b>suggested
         split</b>: a team priced at the market median gets an equal share, cheaper teams get more
         and dearer teams less. If you set nothing, the month resolves with this split.
       </p>
@@ -147,7 +177,7 @@ function OrdersDesk() {
                 <th key={s.id} className="num">
                   {s.name}
                   <div className="price-sub">
-                    market {fmtNum(proposed[s.id] ?? s.historicalMonthlyDemand * n)}
+                    {cycle ? 'needs' : 'market'} {fmtNum(proposed[s.id] ?? s.historicalMonthlyDemand * n)}
                     {view!.orderHistory[view!.month - 1]?.[s.id] != null &&
                       ` · last ${fmtNum(view!.orderHistory[view!.month - 1][s.id])}`}
                   </div>
@@ -178,7 +208,7 @@ function OrdersDesk() {
           </tbody>
           <tfoot>
             <tr>
-              <th>Allocated</th>
+              <th>{cycle ? 'Bought' : 'Allocated'}</th>
               {skus.map((s) => {
                 const total = rowTotal(s.id);
                 const market = proposed[s.id];
@@ -187,6 +217,12 @@ function OrdersDesk() {
                     <span className={`badge${market != null && total !== market ? '' : ' on'}`}>
                       {fmtNum(total)}
                     </span>
+                    {cycle && (
+                      <div className="price-sub" style={{ color: total > needOf(s.id) ? 'var(--delta-bad)' : undefined }}>
+                        {total > needOf(s.id) ? `${fmtNum(total - needOf(s.id))} too many`
+                          : total < needOf(s.id) ? `${fmtNum(needOf(s.id) - total)} left to buy` : 'all bought'}
+                      </div>
+                    )}
                   </td>
                 );
               })}
@@ -195,12 +231,14 @@ function OrdersDesk() {
         </table>
       </div>
       <div className="row" style={{ marginTop: 12 }}>
-        <ConfirmButton className="" disabled={busy} onConfirm={() => act({ type: 'SUBMIT_ORDERS', allocations: alloc })}>
+        <ConfirmButton className="" disabled={busy || overbought} onConfirm={() => act({ type: 'SUBMIT_ORDERS', allocations: alloc })}>
           Set orders
         </ConfirmButton>
         {view!.submittedOrders && <span className="badge good">✓ Orders set</span>}
         <span className="sub" style={{ fontSize: 12 }}>
-          Totals don't have to match the market figure — you're the customer.
+          {!cycle ? "Totals don't have to match the market figure — you're the customer."
+            : overbought ? 'You are buying more than the market needs. Lower an order first.'
+              : 'You can buy less than the market needs, but not more.'}
         </span>
       </div>
     </div>

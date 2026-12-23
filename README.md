@@ -110,7 +110,8 @@ non-developers and technical reviewers alike.
 3. Each phase: wait for the ✓ marks, then advance. Unsubmitted decisions get
    safe defaults.
 4. In the Orders phase you are the market: confirm or tweak the proposed
-   orders (month 1: everyone wants everything on shelf).
+   orders, buying from any team up to what the market needs. Demand moves
+   between high, normal and low months.
 5. Advance through Results each month; after the last month the leaderboard
    and debrief appear. Budget ~10–15 minutes per month for discussion — the
    arguing is the point.

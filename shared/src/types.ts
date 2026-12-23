@@ -103,7 +103,14 @@ export interface GameConfig {
   // Monthly chance that a product's demand drops sharply, then springs back
   // 2-3 months later. Optional; defaults by difficulty, and 0 when demandVolatility is 0.
   demandShockChance?: number;
+  // Market months move between high, normal and low demand, and the facilitator
+  // can buy no more than the market needs. Optional: games saved before it
+  // existed keep their old rules.
+  marketCycle?: boolean;
 }
+
+/** The market's mood for a month: more, about the same, or less than usual. */
+export type MarketCondition = 'high' | 'normal' | 'low';
 
 export interface PlayerInfo {
   id: string;

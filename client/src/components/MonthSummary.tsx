@@ -9,6 +9,14 @@ export function MonthSummary() {
     <section className="card month-summary" aria-label="Month standing">
       <span className="kicker">Month {view.month} standing</span>
       <h3>How every team did this month</h3>
+      {view.market && (
+        <p className="sub">
+          Market: <b>{view.market} demand</b>.{' '}
+          {view.market === 'high' ? 'Customers wanted more than usual.'
+            : view.market === 'low' ? 'Customers wanted less than usual.'
+              : 'Customers wanted about the usual amount.'}
+        </p>
+      )}
       <div className="table-scroll">
         <table className="data">
           <thead>

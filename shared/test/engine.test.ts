@@ -9,6 +9,8 @@ import {
   createGame,
   demandFactor,
   demandShocks,
+  marketCondition,
+  marketConditions,
   fitProductionToBudget,
   priceFloor,
   productionCommitment,
@@ -561,7 +563,7 @@ describe('demand generation', () => {
   });
 
   it('product slumps rebound 2-3 months later and never hit month 1', () => {
-    const cfg = buildDefaultConfig({ seed: 'shock-seed', months: 24, numSkus: 5, difficulty: 'hard', numCustomers: 3 });
+    const cfg = { ...buildDefaultConfig({ seed: 'shock-seed', months: 24, numSkus: 5, difficulty: 'hard', numCustomers: 3 }), marketCycle: false };
     const shocks = cfg.skus.flatMap((sku) => demandShocks(cfg, sku.id));
     expect(shocks.length).toBeGreaterThan(0);
     for (const sh of shocks) {
@@ -579,6 +581,82 @@ describe('demand generation', () => {
   it('a calm market (zero volatility) has no slumps', () => {
     const cfg = testConfig();
     expect(cfg.skus.flatMap((sku) => demandShocks(cfg, sku.id))).toEqual([]);
+  });
+});
+
+describe('market cycle', () => {
+  const cycleConfig = (seed: string, months: number) =>
+    buildDefaultConfig({ seed, months, numSkus: 3, difficulty: 'medium', numCustomers: 3 });
+  const toOrders = (s: GameState) => {
+    while (s.phase !== 'ORDERS') s = reduce(s, { type: 'ADVANCE_PHASE', playerId: 'adm' });
+    return s;
+  };
+
+  it('every game of 3+ months has high, normal and low months, in varying order', () => {
+    const orders = new Set<string>();
+    for (let months = 3; months <= 24; months++) {
+      for (let i = 0; i < 30; i++) {
+        const c = marketConditions(cycleConfig(`s${i}`, months))!;
+        expect(c).toHaveLength(months);
+        expect(new Set(c).size).toBe(3);
+        if (months === 3) orders.add(c.join());
+      }
+    }
+    expect(orders.size).toBe(6);
+  });
+
+  it('high months outrun capacity and low months fall short of it, whatever happened before', () => {
+    for (let i = 0; i < 20; i++) {
+      const cfg = cycleConfig(`cap${i}`, 6);
+      const capacity = cfg.lines.reduce((a, l) => a + l.capacityPerMonth, 0) * 2;
+      let s = reduce(lobby(cfg), { type: 'START_GAME', playerId: 'adm' });
+      for (let m = 1; m <= 6; m++) {
+        s = toOrders(s); // nobody produces, so every month carries over the worst shortage
+        const need = Object.values(s.proposedOrders!).reduce((a, v) => a + v, 0);
+        const c = marketCondition(cfg, m);
+        if (c === 'high') expect(need).toBeGreaterThan(capacity);
+        if (c === 'low') expect(need).toBeLessThan(capacity);
+        s = reduce(s, { type: 'ADVANCE_PHASE', playerId: 'adm' });
+        s = reduce(s, { type: 'ADVANCE_PHASE', playerId: 'adm' });
+      }
+    }
+  });
+
+  it('the facilitator can buy the need from any team, or less, but never more', () => {
+    const s = toOrders(reduce(lobby(cycleConfig('cap', 3)), { type: 'START_GAME', playerId: 'adm' }));
+    const need = s.proposedOrders!;
+    const order = (T1: Record<string, number>, T2: Record<string, number>) =>
+      reduce(s, { type: 'SUBMIT_ORDERS', playerId: 'adm', allocations: { T1, T2 } });
+    expect(order(need, {}).submittedOrders!.T1).toEqual(need);
+    expect(() => order({}, { S1: need.S1 - 5 })).not.toThrow();
+    expect(() => order({ S1: need.S1 }, { S1: 1 })).toThrow(/only needs/);
+  });
+
+  it('the suggested split adds up to exactly the need', () => {
+    for (let i = 0; i < 20; i++) {
+      const s = toOrders(reduce(lobby(cycleConfig(`sum${i}`, 3)), { type: 'START_GAME', playerId: 'adm' }));
+      const split = viewFor(s, 'admin').suggestedOrders!;
+      for (const [sku, need] of Object.entries(s.proposedOrders!)) {
+        expect(split.T1[sku] + split.T2[sku]).toBe(need);
+      }
+    }
+  });
+
+  it('teams learn the condition only at results', () => {
+    let s = toOrders(reduce(lobby(cycleConfig('hide', 3)), { type: 'START_GAME', playerId: 'adm' }));
+    expect(viewFor(s, 'admin').market).toBe(marketCondition(s.config, 1));
+    expect(viewFor(s, 'team:T1').market).toBeNull();
+    s = reduce(s, { type: 'ADVANCE_PHASE', playerId: 'adm' });
+    expect(viewFor(s, 'team:T1').market).toBe(marketCondition(s.config, 1));
+  });
+
+  it('games saved before the cycle existed keep their old rules', () => {
+    const s = toOrders(reduce(lobby(testConfig()), { type: 'START_GAME', playerId: 'adm' }));
+    expect(viewFor(s, 'admin').market).toBeNull();
+    expect(s.proposedOrders).toEqual({ S1: 400, S2: 400 });
+    expect(() => reduce(s, {
+      type: 'SUBMIT_ORDERS', playerId: 'adm', allocations: { T1: { S1: 400 }, T2: { S1: 400 } },
+    })).not.toThrow();
   });
 });
 

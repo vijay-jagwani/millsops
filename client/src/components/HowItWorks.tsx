@@ -165,7 +165,7 @@ export function HowItWorks() {
           <li><b>Host a game</b> above and share the 6-character code. Co-facilitators join and you promote them (admins run the market, they can’t be on a team).</li>
           <li><b>Players join</b>, form teams of five, and claim roles. Two people on one device? Use <b>Switch player</b>. Aim for 2+ teams so the make-vs-buy market comes alive.</li>
           <li><b>Drive each phase</b>: wait for the ✓ marks, then advance. Unsubmitted decisions fall back to safe defaults, so a quiet seat never blocks the game.</li>
-          <li><b>Be the market</b> in the Orders phase — the simulation proposes total demand (baseline × number of teams) and a suggested split that favours cheaper teams. Lock it as is, adjust it, or split evenly for identical orders. Missed deliveries come back as extra demand next month, and products sometimes slump and rebound 2–3 months later.</li>
+          <li><b>Be the market</b> in the Orders phase — the game tells you how many units of each product customers need. Buy them from any team, up to that number, or use the suggested split that favours cheaper teams. Demand moves between high, normal and low months, so teams face sell-outs in some and unsold stock in others.</li>
           <li><b>Debrief on Results</b>: forecast accuracy, fill rate, and the P&L breakdown. Budget 10–15 minutes per month — the arguing is where the learning happens.</li>
         </ol>
       </div>

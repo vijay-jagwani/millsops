@@ -161,15 +161,25 @@ function ForecastPanel() {
     <div className="card">
       <h2>Demand forecast — month {view!.month}</h2>
       <p className="sub">
-        The total market wants <b>baseline × {numTeams} team{numTeams === 1 ? '' : 's'}</b> of each
-        SKU — big enough to absorb every team's output. The customer decides how much to buy{' '}
+        {view!.config.marketCycle ? (
+          <>
+            In a normal month the market wants <b>baseline × {numTeams} team{numTeams === 1 ? '' : 's'}</b>{' '}
+            of each SKU. Some months it wants much more, and some much less.{' '}
+          </>
+        ) : (
+          <>
+            The total market wants <b>baseline × {numTeams} team{numTeams === 1 ? '' : 's'}</b> of each
+            SKU — big enough to absorb every team's output.{' '}
+          </>
+        )}
+        The customer decides how much to buy{' '}
         <b>from each team</b>, and sharper prices win more volume. Forecast the share <b>you</b>{' '}
         expect to sell; customers carry stock and over-order after stockouts.
       </p>
       <table className="data">
         <thead>
           <tr>
-            <th>SKU</th><th className="num">Market/mo ({numTeams} teams)</th>
+            <th>SKU</th><th className="num">{view!.config.marketCycle ? 'Normal market' : 'Market'}/mo ({numTeams} teams)</th>
             <th className="num">Your share baseline</th>
             <th className="num">You sold last month</th>
             <th className="num">On shelf now</th>

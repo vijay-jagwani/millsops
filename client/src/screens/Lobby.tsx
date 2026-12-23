@@ -261,9 +261,10 @@ function MarketSetupCard() {
         <span className="sub">{view.config.skus.length} products · {view.config.lines.length} lines</span>
       </summary>
       <p className="sub" style={{ margin: '12px 0 8px' }}>
-        Total market demand = baseline × number of teams. With{' '}
+        {view.config.marketCycle ? 'Market demand in a normal month' : 'Total market demand'} = baseline × number of teams. With{' '}
         <b>{teamCount} team{teamCount === 1 ? '' : 's'}</b>, the market wants{' '}
         <b>{fmtNum((view.config.skus[0]?.historicalMonthlyDemand ?? 0) * teamCount)} u/SKU/mo</b>.
+        {view.config.marketCycle && 'Demand also runs high or low in some months. '}
         The facilitator splits it across teams each month.
       </p>
       <div className="table-scroll">

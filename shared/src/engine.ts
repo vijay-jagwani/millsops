@@ -5,6 +5,7 @@ import {
   EngineError,
   GameConfig,
   GameState,
+  MarketCondition,
   MonthResult,
   PHASE_ORDER,
   Phase,
@@ -207,6 +208,7 @@ function priceSensitivity(config: GameConfig): number {
 }
 
 function demandShockChance(config: GameConfig): number {
+  if (config.marketCycle) return 0; // the market cycle replaces one-off slumps
   if (config.demandShockChance !== undefined) return config.demandShockChance;
   return config.demandVolatility > 0 ? DEMAND_SHOCK_CHANCE[config.difficulty] ?? 0 : 0;
 }
@@ -238,8 +240,53 @@ export function demandShocks(config: GameConfig, skuId: string): DemandShock[] {
   return shocks;
 }
 
-/** This month's demand multiplier for a product from its slumps and rebounds (1 = normal). */
+const CONDITIONS: MarketCondition[] = ['high', 'normal', 'low'];
+/** Range of the demand multiplier (x baseline) in each kind of month. */
+const CONDITION_RANGE: Record<MarketCondition, [number, number]> = {
+  high: [1.35, 1.6], // more than teams can normally make: expect sell-outs
+  normal: [0.92, 1.04],
+  low: [0.5, 0.7], // full production leaves stock on the shelf (except on Hard)
+};
+/** How far last month's shortages or leftovers may shift a month's demand. */
+const CYCLE_CARRY = 0.15;
+
+/**
+ * Seeded market condition for every month (index 0 = month 1), or null when the
+ * game has no cycle. Conditions come in a shuffled order, each lasting one or
+ * more months; any game of 3+ months sees all three.
+ */
+export function marketConditions(config: GameConfig): MarketCondition[] | null {
+  if (!config.marketCycle) return null;
+  const maxRun = Math.max(1, Math.min(3, Math.floor(config.months / 3)));
+  const out: MarketCondition[] = [];
+  for (let block = 0; out.length < config.months; block++) {
+    const order = [...CONDITIONS];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(rand01(config.seed, 'market-order', block, i) * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    // don't stretch a condition by repeating it across two blocks
+    if (order[0] === out.at(-1)) order.reverse();
+    order.forEach((c, i) => {
+      const run = 1 + Math.floor(rand01(config.seed, 'market-run', block, i) * maxRun);
+      for (let k = 0; k < run; k++) out.push(c);
+    });
+  }
+  return out.slice(0, config.months);
+}
+
+/** This month's market condition, or null when the game has no cycle. */
+export function marketCondition(config: GameConfig, month: number): MarketCondition | null {
+  return marketConditions(config)?.[month - 1] ?? null;
+}
+
+/** This month's demand multiplier for a product: the market cycle, or slumps and rebounds (1 = normal). */
 export function demandFactor(config: GameConfig, skuId: string, month: number): number {
+  const condition = marketCondition(config, month);
+  if (condition) {
+    const [lo, hi] = CONDITION_RANGE[condition];
+    return round2(lo + (hi - lo) * rand01(config.seed, 'market-size', skuId, month));
+  }
   let factor = 1;
   for (const s of demandShocks(config, skuId)) {
     if (s.lullMonth === month) factor *= s.depth;
@@ -280,6 +327,11 @@ export function computeProposedOrders(state: GameState): Record<string, number> 
         const unmet = state.customerSim.unmet[c]?.[sku.id] ?? 0;
         total += Math.max(0, Math.round(target + unmet - shelf));
       }
+    }
+    if (config.marketCycle) {
+      // shortages and leftovers still carry over, but can't turn a low month into a high one
+      const need = target * config.numCustomers;
+      total = Math.round(Math.min(need * (1 + CYCLE_CARRY), Math.max(need * (1 - CYCLE_CARRY), total)));
     }
     proposal[sku.id] = total * numTeams;
   }
@@ -324,8 +376,15 @@ export function proposedAllocation(state: GameState): Record<string, Record<stri
     const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     const weights = prices.map((p) => (p > 0 && median > 0 ? Math.pow(median / p, k) : 1));
     const sumW = weights.reduce((a, w) => a + w, 0) || 1;
+    // whole units that add up to exactly the market's need
+    const total = totals[sku.id] ?? 0;
+    const exact = weights.map((w) => (total * w) / sumW);
+    const units = exact.map((x) => Math.floor(x + 1e-9));
+    const byRemainder = exact.map((x, i) => ({ i, r: x - units[i] })).sort((a, b) => b.r - a.r || a.i - b.i);
+    const left = Math.round(total - units.reduce((a, u) => a + u, 0));
+    for (let k = 0; k < left; k++) units[byRemainder[k % byRemainder.length].i] += 1;
     state.teams.forEach((t, i) => {
-      alloc[t.id][sku.id] = Math.round(((totals[sku.id] ?? 0) * weights[i]) / sumW);
+      alloc[t.id][sku.id] = units[i];
     });
   }
   return alloc;
@@ -1187,6 +1246,15 @@ export function reduce(prev: GameState, action: Action): GameState {
           alloc[team.id][sku.id] = Math.round(v);
         }
       }
+      if (state.config.marketCycle && state.proposedOrders) {
+        for (const sku of state.config.skus) {
+          const need = state.proposedOrders[sku.id] ?? 0;
+          const bought = state.teams.reduce((sum, t) => sum + alloc[t.id][sku.id], 0);
+          if (bought > need) {
+            throw new EngineError(`The market only needs ${need} ${sku.name} this month — you ordered ${bought}`);
+          }
+        }
+      }
       state.submittedOrders = alloc;
       break;
     }
@@ -1224,6 +1292,8 @@ export function reduce(prev: GameState, action: Action): GameState {
       state.phase = PHASE_ORDER[idx + 1];
       if (state.phase === 'ORDERS') {
         state.proposedOrders = computeProposedOrders(state);
+        const condition = marketCondition(state.config, state.month);
+        if (condition) log(state, `Market: ${condition} demand this month.`);
         for (const sku of state.config.skus) {
           for (const s of demandShocks(state.config, sku.id)) {
             if (s.lullMonth === state.month) {
