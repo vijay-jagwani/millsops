@@ -44,18 +44,38 @@ const playerRowsFor = (gameId: string, state: GameState) =>
     audience: audienceFor(state, p.id),
   }));
 
-async function syncDerived(admin: SupabaseClient, gameId: string, state: GameState, prev?: GameState) {
-  const playerRows = playerRowsFor(gameId, state);
-  // the player list only changes on join, team and kick actions: skip two round trips otherwise
-  const playersChanged = !prev || JSON.stringify(playerRowsFor(gameId, prev)) !== JSON.stringify(playerRows);
-  if (playerRows.length && playersChanged) {
-    await admin.from('players').upsert(playerRows);
-    // drop rows for kicked players so they lose read access to team views
-    await admin
-      .from('players')
-      .delete()
-      .eq('game_id', gameId)
-      .not('id', 'in', `(${playerRows.map((r) => r.id).join(',')})`);
+/** Player rows decide which screen a player may read, so never lose a write quietly. */
+async function savePlayers(what: string, write: () => PromiseLike<{ error: { message: string } | null }>) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const { error } = await write();
+    if (!error) return;
+    console.error(`players ${what} failed (attempt ${attempt})`, error.message);
+    await new Promise((r) => setTimeout(r, 100 * attempt));
+  }
+}
+
+async function syncDerived(
+  admin: SupabaseClient, gameId: string, state: GameState, prev?: GameState, resyncPlayers = false,
+) {
+  // Normally write only the player rows THIS action changed. Requests overlap when
+  // a room joins at once, and this runs after the state is saved: rewriting every
+  // row let a slower, older request put another player's audience back to 'public',
+  // which left that player on a team with a blank screen.
+  // When the facilitator starts the game or advances a phase, teams are already
+  // fixed, so rewriting every row is safe and repairs any row that went wrong.
+  const before = new Map((prev ? playerRowsFor(gameId, prev) : []).map((r) => [r.id, r]));
+  const rows = playerRowsFor(gameId, state);
+  const toWrite = rows.filter((r) => {
+    const b = before.get(r.id);
+    return resyncPlayers || !b || b.name !== r.name || b.audience !== r.audience;
+  });
+  if (toWrite.length) await savePlayers('upsert', () => admin.from('players').upsert(toWrite));
+  // drop rows for kicked players so they lose read access to team views
+  const current = new Set(rows.map((r) => r.id));
+  const removed = [...before.keys()].filter((id) => !current.has(id));
+  if (removed.length) {
+    await savePlayers('delete', () =>
+      admin.from('players').delete().eq('game_id', gameId).in('id', removed));
   }
   const viewRows = allAudiences(state).map((aud) => ({
     game_id: gameId,
@@ -158,7 +178,8 @@ Deno.serve(async (req) => {
         .select('id');
       if (!updated?.length) continue; // concurrent write — reload and retry
 
-      await syncDerived(admin, game.id, state, game.state as GameState);
+      const resyncPlayers = action.type === 'START_GAME' || action.type === 'ADVANCE_PHASE';
+      await syncDerived(admin, game.id, state, game.state as GameState, resyncPlayers);
       return json({
         code,
         gameId: game.id,
