@@ -19,7 +19,6 @@ decisions are hard. You don't need supply chain experience to play.
 | 📘 **Host a session** | [Playbook](docs/PLAYBOOK.md), with a 60-minute plan |
 | 🖨 **Print the host reference** | [Facilitator guide](https://millsops.netlify.app/facilitator-guide.html) |
 | 💡 **See what it teaches** | [Learnings](docs/LEARNINGS.md) |
-| 🛠 **Run or change the code** | [Run it](#run-it) · [Setup](SETUP.md) · [Architecture](ARCHITECTURE.md) |
 
 [![Watch the MillsOps teaser](docs/images/teaser.jpg)](https://millsops.netlify.app/teaser.mp4)
 
@@ -118,50 +117,6 @@ Design choices that keep it fair and instructive:
 - **Anti-collusion**: trade prices are capped and every trade is visible to
   facilitators.
 
-## Run it
-
-```bash
-npm install
-npm run dev        # http://localhost:5173 — local in-memory backend, no setup
-```
-
-Open several browser tabs to play all seats — each tab is its own player
-(identity is per tab, so one window can host the admin and a whole team).
-State survives restarts (`data/local-games.json`).
-
-```bash
-npm test           # engine unit tests (deterministic economics)
-npm run typecheck
-npm run e2e        # Playwright: full 3-month game with 1 admin + 2 teams
-npm run e2e:solo   # Playwright: solo practice game with automated rivals
-```
-
-## Deploy (Supabase + Netlify)
-
-The production setup is serverless: React on Netlify, game state in Supabase
-Postgres, all rules enforced by a single edge function, live sync via
-Supabase Realtime, anonymous auth (name + game code, no accounts).
-
-See **[SETUP.md](SETUP.md)** — three steps, ~15 minutes.
-
-## Repo layout
-
-```
-shared/     pure deterministic game engine + types (the rules live here)
-client/     React + Vite frontend (all screens)
-supabase/   SQL migration + apply-action edge function
-scripts/    local dev backend, e2e test, engine->function sync
-```
-
-The engine is a pure reducer `(state, action) → state` with a seeded RNG:
-the same inputs always produce the same game, it runs identically in tests,
-the local harness, and the Deno edge function, and clients only ever receive
-a redacted per-team view — you can't peek at rivals in dev tools.
-
-**New here?** [`ARCHITECTURE.md`](ARCHITECTURE.md) explains how the backend
-works and why Supabase + Netlify, in plain English — good to share with
-non-developers and technical reviewers alike.
-
 ## Facilitator quick guide
 
 The full version, with timings and a debrief, is in the [playbook](docs/PLAYBOOK.md).
@@ -177,3 +132,7 @@ The full version, with timings and a debrief, is in the [playbook](docs/PLAYBOOK
 5. Advance through Results each month; after the last month the leaderboard
    and debrief appear. Budget ~10–15 minutes per month for discussion — the
    arguing is the point.
+
+---
+
+Want to run or change the code? See the [developer guide](docs/DEVELOPMENT.md).
